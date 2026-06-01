@@ -10,16 +10,17 @@ def setup_logging():
     )
 
 
-def upper_only(parent, file):
-    os.rename(os.path.join(parent, file), os.path.join(parent, "_" + file.upper()))
+def upper_only(parent, file, target_name=None):
+    target_name = target_name or file.upper()
+    os.rename(os.path.join(parent, file), os.path.join(parent, "_" + target_name))
     os.rename(
-        os.path.join(parent, "_" + file.upper()), os.path.join(parent, file.upper())
+        os.path.join(parent, "_" + target_name), os.path.join(parent, target_name)
     )
 
 
 def rename_vr(input_str):
-    # 先处理连续两个0的情况
-    input_str = re.sub(r"00(\d+)", r"-\1", input_str)
+    # 只在没有分隔符时把连续两个0视为编号分隔符，例如 aqubl00023 -> aqubl-023
+    input_str = re.sub(r"(?<![-_])00(\d+)", r"-\1", input_str)
 
     # 匹配字母和数字部分，确保格式为"字母-数字"
     pattern = r"([A-Za-z]+)[-_]?(\d+)"
@@ -39,9 +40,54 @@ def rename_vr(input_str):
         return input_str.upper()
 
 
+def format_vr_name(input_str, case="upper"):
+    # 只在没有分隔符时把连续两个0视为编号分隔符，例如 aqubl00023 -> aqubl-023
+    input_str = re.sub(r"(?<![-_])00(\d+)", r"-\1", input_str)
+
+    # 文件名可能带有广告前缀，取最后一个“字母+数字”组合做编号主体
+    pattern = r"([A-Za-z]+)[-_]?(\d+)"
+    matches = list(re.finditer(pattern, input_str))
+    if matches:
+        match = matches[-1]
+        letters = match.group(1)
+        if case == "upper":
+            letters = letters.upper()
+        elif case == "lower":
+            letters = letters.lower()
+        numbers = match.group(2)
+        # 确保数字部分至少2位，不足补零
+        if len(numbers) < 2:
+            numbers = numbers.zfill(2)
+        # 如果数字部分以0开头且长度大于4，则去除首位的0
+        elif numbers.startswith("0") and len(numbers) > 4:
+            numbers = str(int(numbers))
+        return f"{letters}-{numbers}"
+
+    return input_str.upper() if case == "upper" else input_str.lower()
+
+
+def rename_file_name(file_name):
+    stem, ext = os.path.splitext(file_name)
+    part = ""
+    code_source = stem
+    part_matches = list(re.finditer(r"([-_](?:\d+|[A-Za-z]))(?=$|_[^_]*$)", stem))
+
+    for part_match in reversed(part_matches):
+        possible_code_source = stem[: part_match.start()]
+        code_matches = list(re.finditer(r"([A-Za-z]+)[-_]?(\d+)", possible_code_source))
+        if code_matches and code_matches[-1].end() == len(possible_code_source):
+            part = part_match.group(1)
+            code_source = possible_code_source
+            break
+
+    new_stem = format_vr_name(code_source, case="lower")
+    return f"{new_stem}{part}{ext}"
+
+
 def rename(root):
     for d in os.listdir(root):
-        if os.path.isdir(os.path.join(root, d)):
+        path = os.path.join(root, d)
+        if os.path.isdir(path):
             new_d = d.replace("[98t.tv]", "")
             new_d = new_d.replace("13dsvr", "dsvr")
             new_d = new_d.replace("vr00", "vr-")
@@ -63,6 +109,18 @@ def rename(root):
                         logging.info(f"重命名成功: {d} -> {new_d}")
                     except Exception as e:
                         logging.error(f"重命名失败 {d}: {str(e)}")
+        elif os.path.isfile(path):
+            new_d = rename_file_name(d)
+
+            if d != new_d:
+                if d.upper() == new_d.upper():
+                    upper_only(root, d, new_d)
+                else:
+                    try:
+                        os.rename(path, os.path.join(root, new_d))
+                        logging.info(f"重命名成功: {d} -> {new_d}")
+                    except Exception as e:
+                        logging.error(f"重命名失败 {d}: {str(e)}")
 
 
 def rename_all(root):
@@ -73,7 +131,7 @@ def rename_all(root):
 
 
 def main():
-    target = r"Y:\pikpak\1"
+    target = r"Z:\pikpak\待整理\0228"
 
     if not os.path.exists(target):
         logging.error(f"路径不存在: {target}")
@@ -81,6 +139,7 @@ def main():
 
     try:
         rename(target)
+        rename_all(target)
     except Exception as e:
         logging.error(f"处理过程中发生错误: {str(e)}")
 
