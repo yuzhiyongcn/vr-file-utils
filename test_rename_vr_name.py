@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from rename_vr_name import rename, rename_file_name, rename_vr
+from rename_vr_name import clean_empty_dirs, rename, rename_file_name, rename_vr
 
 
 class RenameFileNameTest(unittest.TestCase):
@@ -33,11 +33,25 @@ class RenameFileNameTest(unittest.TestCase):
             "4k2.me@aqubl00023-1_uhq.mp4": "aqubl-023-1.mp4",
             "4k2.me@aqubl00023_2_uhq.mp4": "aqubl-023_2.mp4",
             "vrkm-1673_19.mp4": "vrkm-1673_19.mp4",
+            "3DSVR-1094_4K-A.mp4": "dsvr-1094-A.mp4",
         }
 
         for source, target in cases.items():
             with self.subTest(source=source):
                 self.assertEqual(rename_file_name(source), target)
+
+    def test_clean_empty_dirs_removes_empty_nested_dirs(self):
+        with tempfile.TemporaryDirectory() as root:
+            deep = os.path.join(root, "a", "b", "c")
+            os.makedirs(deep)
+            keep = os.path.join(root, "nonempty")
+            os.makedirs(keep)
+            open(os.path.join(keep, "f.txt"), "w").close()
+
+            clean_empty_dirs(root)
+
+            self.assertFalse(os.path.exists(os.path.join(root, "a")))
+            self.assertTrue(os.path.exists(keep))
 
     def test_rename_applies_lowercase_when_only_case_changes(self):
         with tempfile.TemporaryDirectory() as root:

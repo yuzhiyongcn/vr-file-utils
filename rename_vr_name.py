@@ -72,13 +72,20 @@ def rename_file_name(file_name):
     code_source = stem
     part_matches = list(re.finditer(r"([-_](?:\d+|[A-Za-z]))(?=$|_[^_]*$)", stem))
 
-    for part_match in reversed(part_matches):
+    for part_match in part_matches:
         possible_code_source = stem[: part_match.start()]
         code_matches = list(re.finditer(r"([A-Za-z]+)[-_]?(\d+)", possible_code_source))
-        if code_matches and code_matches[-1].end() == len(possible_code_source):
-            part = part_match.group(1)
-            code_source = possible_code_source
-            break
+        if not code_matches:
+            continue
+        # 如果后缀标记与前面紧邻的字母组合能拼成有效编号，说明它是编号本体的一部分
+        preceding_letters = re.search(r"([A-Za-z]+)$", possible_code_source)
+        if preceding_letters:
+            combined = preceding_letters.group(1) + part_match.group(1)
+            if re.fullmatch(r"([A-Za-z]+)[-_](\d+)", combined):
+                continue
+        part = part_match.group(1)
+        code_source = possible_code_source
+        break
 
     new_stem = format_vr_name(code_source, case="lower")
     return f"{new_stem}{part}{ext}"
@@ -130,8 +137,20 @@ def rename_all(root):
             rename_all(os.path.join(root, d))
 
 
+def clean_empty_dirs(root):
+    for dirpath, dirnames, _ in os.walk(root, topdown=False):
+        if dirpath == root:
+            continue
+        try:
+            if not os.listdir(dirpath):
+                os.rmdir(dirpath)
+                logging.info(f"清理空目录: {dirpath}")
+        except Exception as e:
+            logging.error(f"清理空目录失败 {dirpath}: {str(e)}")
+
+
 def main():
-    target = r"Z:\pikpak\待整理\0228"
+    target = r"Z:\pikpak\待整理\new1"
 
     if not os.path.exists(target):
         logging.error(f"路径不存在: {target}")
@@ -140,6 +159,7 @@ def main():
     try:
         rename(target)
         rename_all(target)
+        clean_empty_dirs(target)
     except Exception as e:
         logging.error(f"处理过程中发生错误: {str(e)}")
 
