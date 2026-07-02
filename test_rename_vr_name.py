@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from rename_vr_name import clean_empty_dirs, rename, rename_file_name, rename_vr
+from rename_vr_name import clean_empty_dirs, rename, rename_all, rename_file_name, rename_vr
 
 
 class RenameFileNameTest(unittest.TestCase):
@@ -61,6 +61,23 @@ class RenameFileNameTest(unittest.TestCase):
             rename(root)
 
             self.assertIn("aqubl-023_1.mp4", os.listdir(root))
+
+    def test_skips_fc2_files_and_dirs(self):
+        with tempfile.TemporaryDirectory() as root:
+            fc2_file = "FC2PPV00123_1_uhq.mp4"
+            open(os.path.join(root, fc2_file), "w").close()
+            fc2_dir = os.path.join(root, "FC2PPV-123456")
+            os.makedirs(fc2_dir)
+            nested_file = "4k2.me@aqubl00023_1_uhq.mp4"
+            open(os.path.join(fc2_dir, nested_file), "w").close()
+
+            rename(root)
+            rename_all(root)
+            clean_empty_dirs(root)
+
+            self.assertIn(fc2_file, os.listdir(root))
+            self.assertTrue(os.path.isdir(fc2_dir))
+            self.assertIn(nested_file, os.listdir(fc2_dir))
 
 
 if __name__ == "__main__":

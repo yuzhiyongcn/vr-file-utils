@@ -18,6 +18,10 @@ def upper_only(parent, file, target_name=None):
     )
 
 
+def is_skip_name(name):
+    return name.upper().startswith("FC2")
+
+
 def rename_vr(input_str):
     # 只在没有分隔符时把连续两个0视为编号分隔符，例如 aqubl00023 -> aqubl-023
     input_str = re.sub(r"(?<![-_])00(\d+)", r"-\1", input_str)
@@ -93,6 +97,9 @@ def rename_file_name(file_name):
 
 def rename(root):
     for d in os.listdir(root):
+        if is_skip_name(d):
+            continue
+
         path = os.path.join(root, d)
         if os.path.isdir(path):
             new_d = d.replace("[98t.tv]", "")
@@ -132,6 +139,9 @@ def rename(root):
 
 def rename_all(root):
     for d in os.listdir(root):
+        if is_skip_name(d):
+            continue
+
         if os.path.isdir(os.path.join(root, d)):
             rename(os.path.join(root, d))
             rename_all(os.path.join(root, d))
@@ -140,6 +150,8 @@ def rename_all(root):
 def clean_empty_dirs(root):
     for dirpath, dirnames, _ in os.walk(root, topdown=False):
         if dirpath == root:
+            continue
+        if is_skip_name(os.path.basename(dirpath)):
             continue
         try:
             if not os.listdir(dirpath):
@@ -150,7 +162,7 @@ def clean_empty_dirs(root):
 
 
 def main():
-    target = r"Z:\pikpak\待整理\new1"
+    target = r"Z:\pikpak\new2d"
 
     if not os.path.exists(target):
         logging.error(f"路径不存在: {target}")
