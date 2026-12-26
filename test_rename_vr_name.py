@@ -55,6 +55,12 @@ class RenameFileNameTest(unittest.TestCase):
             "4k2.me@aqubl00023_2_uhq.mp4": "AQUBL-023_2.mp4",
             "vrkm-1673_19.mp4": "VRKM-1673_19.mp4",
             "3DSVR-1094_4K-A.mp4": "DSVR-1094-A.mp4",
+            "SAVR-1152_A_4096p_8K_LR_180.mp4": "SAVR-1152_A.mp4",
+            "SAVR-1152_B_4096p_8K_LR_180.mp4": "SAVR-1152_B.mp4",
+            "SAVR-1152_C_4096p_8K_LR_180.mp4": "SAVR-1152_C.mp4",
+            "SAVR-1152_4096p_8K_LR_180.mp4": "SAVR-1152.mp4",
+            "SAVR-1152_180_LR_8K.mp4": "SAVR-1152.mp4",
+            "SAVR-1152_H.265.mp4": "SAVR-1152.mp4",
         }
 
         for source, target in cases.items():

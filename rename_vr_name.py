@@ -97,12 +97,16 @@ def rename_file_name(file_name):
 
     if not part:
         part_matches = list(
-            re.finditer(r"([-_](?:\d+|[A-Za-z]))(?=$|_[^_]*$)", clean_stem)
+            re.finditer(r"([-_](?:\d{1,2}|[A-Za-z]))(?=$|[_-])", clean_stem)
         )
 
         for part_match in part_matches:
             possible_code_source = clean_stem[: part_match.start()]
-            code_matches = list(CODE_PATTERN.finditer(possible_code_source))
+            code_matches = [
+                m
+                for m in CODE_PATTERN.finditer(possible_code_source)
+                if m.group(1).lower() not in NON_CODE_KEYWORDS
+            ]
             if not code_matches:
                 continue
             # 如果后缀标记与前面紧邻的字母组合能拼成有效编号，说明它是编号本体的一部分
@@ -111,7 +115,7 @@ def rename_file_name(file_name):
                 combined = preceding_letters.group(1) + part_match.group(1)
                 if re.fullmatch(r"([A-Za-z]+)[-_](\d+)", combined):
                     continue
-            part = part_match.group(1)
+            part = part_match.group(1).upper()
             code_source = possible_code_source
             break
 
@@ -186,7 +190,7 @@ def clean_empty_dirs(root):
 
 
 def main():
-    target = r"F:\new2"
+    target = r"E:\已整理\VR"
 
     if not os.path.exists(target):
         logging.error(f"路径不存在: {target}")
